@@ -1,0 +1,14 @@
+# Custom SITL overrides layered on top of ArduPilot's official copter.parm
+# Quad frame (Class 1 = Quad, Type 0 = Plus matching --model +)
+FRAME_CLASS 1
+FRAME_TYPE 0
+
+# Prompt auto-disarm after landing so subsequent takeoff commands work smoothly
+DISARM_DELAY 3
+
+# Disable GCS failsafe so closing/reopening QGC does not interrupt API flights
+FS_GCS_ENABLE 0
+
+# Clean 15m return-to-launch altitude (in cm) and responsive horizontal cruise speed (cm/s)
+RTL_ALT 1500
+WPNAV_SPEED 800

@@ -1,0 +1,18 @@
+services:
+  drone-sim:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: ardupilot-sitl-api
+    ports:
+      - "8000:8000"   # FastAPI REST API + Swagger UI + Web Control Panel
+      - "5790:5790"   # Optional fallback TCP endpoint for QGroundControl
+    environment:
+      # Host address where QGroundControl is listening on UDP 14550
+      QGC_HOST: "${QGC_HOST:-host.docker.internal}"
+      QGC_PORT: "${QGC_PORT:-14550}"
+      # Initial SITL home location: lat,lon,alt_amsl,heading
+      SITL_HOME: "${SITL_HOME:-25.033964,121.564468,10,0}"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
