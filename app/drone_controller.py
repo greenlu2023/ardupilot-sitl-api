@@ -3,11 +3,15 @@ import os
 import threading
 import time
 from dataclasses import dataclass
-from typing import Dict, Optional, Tuple
+from typing import Any, Dict, Optional, Tuple
 
 from pymavlink import mavutil
 
 from app.models import DroneStatus
+
+# pymavlink populates mavutil.mavlink dynamically inside set_dialect() at import time,
+# leaving its static type as None; alias as Any for static type checkers.
+mavlink: Any = mavutil.mavlink
 
 logger = logging.getLogger("drone_controller")
 
@@ -72,7 +76,7 @@ class DroneController:
         self._source_system = source_system
         self._source_component = source_component
 
-        self._mav = None
+        self._mav: Any = None
         self._send_lock = threading.Lock()
         self._cmd_lock = threading.Lock()
         self._state_lock = threading.Lock()
@@ -116,7 +120,7 @@ class DroneController:
                 self._mav.close()
             except Exception:
                 pass
-            self._mav = None
+            self._mav: Any = None
 
     def _request_data_streams(self) -> None:
         if self._mav is None:
@@ -125,7 +129,7 @@ class DroneController:
             self._mav.mav.request_data_stream_send(
                 self._target_system,
                 self._target_component,
-                mavutil.mavlink.MAV_DATA_STREAM_ALL,
+                mavlink.MAV_DATA_STREAM_ALL,
                 4,  # 4 Hz
                 1,  # start
             )
@@ -159,15 +163,15 @@ class DroneController:
             if msg_type == "HEARTBEAT":
                 # Ignore GCS heartbeats (e.g., QGroundControl sysid 255) and our own heartbeats
                 if (
-                    msg.type == mavutil.mavlink.MAV_TYPE_GCS
-                    or msg.autopilot == mavutil.mavlink.MAV_AUTOPILOT_INVALID
+                    msg.type == mavlink.MAV_TYPE_GCS
+                    or msg.autopilot == mavlink.MAV_AUTOPILOT_INVALID
                     or src_sys == self._source_system
                 ):
                     continue
 
                 self._target_system = src_sys
                 self._target_component = src_comp
-                armed = bool(msg.base_mode & mavutil.mavlink.MAV_MODE_FLAG_SAFETY_ARMED)
+                armed = bool(msg.base_mode & mavlink.MAV_MODE_FLAG_SAFETY_ARMED)
                 mode_name = COPTER_MODE_NAMES.get(msg.custom_mode, f"MODE_{msg.custom_mode}")
 
                 with self._state_lock:
@@ -323,7 +327,7 @@ class DroneController:
                 with self._send_lock:
                     self._mav.mav.set_mode_send(
                         self._target_system,
-                        mavutil.mavlink.MAV_MODE_FLAG_CUSTOM_MODE_ENABLED,
+                        mavlink.MAV_MODE_FLAG_CUSTOM_MODE_ENABLED,
                         mode_id,
                     )
                 last_send = time.time()
@@ -341,7 +345,7 @@ class DroneController:
         logger.info("Drone is armed on ground (alt=%.2fm); waiting for disarm...", status.relative_alt)
         # First give DISARM_DELAY a short chance to disarm automatically, then send disarm
         self._send_command_long_and_wait_ack(
-            mavutil.mavlink.MAV_CMD_COMPONENT_ARM_DISARM, p1=0, timeout=2.0
+            mavlink.MAV_CMD_COMPONENT_ARM_DISARM, p1=0, timeout=2.0
         )
         deadline = time.time() + 6.0
         while time.time() < deadline:
@@ -356,7 +360,7 @@ class DroneController:
             if self.get_status().armed:
                 return
             last_result = self._send_command_long_and_wait_ack(
-                mavutil.mavlink.MAV_CMD_COMPONENT_ARM_DISARM,
+                mavlink.MAV_CMD_COMPONENT_ARM_DISARM,
                 p1=1,
                 timeout=2.0,
             )
@@ -392,11 +396,11 @@ class DroneController:
             self._arm()
 
             ack = self._send_command_long_and_wait_ack(
-                mavutil.mavlink.MAV_CMD_NAV_TAKEOFF,
+                mavlink.MAV_CMD_NAV_TAKEOFF,
                 p7=float(altitude),
                 timeout=4.0,
             )
-            if ack is not None and ack != mavutil.mavlink.MAV_RESULT_ACCEPTED:
+            if ack is not None and ack != mavlink.MAV_RESULT_ACCEPTED:
                 raise DroneControllerError(
                     f"MAV_CMD_NAV_TAKEOFF rejected (MAV_RESULT={ack}, "
                     f"last_statustext={self.get_status().last_statustext!r})."
@@ -435,7 +439,7 @@ class DroneController:
                     0,
                     self._target_system,
                     self._target_component,
-                    mavutil.mavlink.MAV_FRAME_GLOBAL_RELATIVE_ALT_INT,
+                    mavlink.MAV_FRAME_GLOBAL_RELATIVE_ALT_INT,
                     POSITION_ONLY_TYPE_MASK,
                     int(round(lat * 1e7)),
                     int(round(lon * 1e7)),

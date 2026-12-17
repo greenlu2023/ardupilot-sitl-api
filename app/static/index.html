@@ -90,26 +90,66 @@
       min-width: 90px;
     }
     button {
-      border: none;
-      border-radius: 6px;
-      padding: 9px 14px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      padding: 10px 16px;
       font-size: 0.9rem;
       font-weight: 600;
+      letter-spacing: 0.01em;
       cursor: pointer;
       color: #fff;
-      transition: opacity 0.15s;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+      transition: transform 0.12s ease, box-shadow 0.15s ease, filter 0.15s ease;
     }
-    button:hover { opacity: 0.88; }
-    button:disabled { opacity: 0.45; cursor: not-allowed; }
-    .btn-takeoff { background: var(--green); }
-    .btn-land { background: var(--amber); color: #0f172a; }
-    .btn-rtl { background: var(--purple); }
-    .btn-goto { background: var(--accent); color: #0f172a; }
+    button svg {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+    }
+    button:hover {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+    }
+    button:active {
+      transform: translateY(0);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+    }
+    button:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+    .btn-takeoff {
+      background: linear-gradient(135deg, #22c55e, #16a34a);
+      border-color: rgba(255, 255, 255, 0.15);
+    }
+    .btn-land {
+      background: linear-gradient(135deg, #fbbf24, #d97706);
+      color: #0f172a;
+      border-color: rgba(255, 255, 255, 0.2);
+    }
+    .btn-rtl {
+      background: linear-gradient(135deg, #a855f7, #7e22ce);
+      border-color: rgba(255, 255, 255, 0.15);
+    }
+    .btn-goto {
+      background: linear-gradient(135deg, #38bdf8, #0284c7);
+      color: #0f172a;
+      border-color: rgba(255, 255, 255, 0.2);
+    }
     .btn-secondary {
-      background: #334155;
-      color: var(--text);
+      background: #1e293b;
+      color: var(--muted);
+      border: 1px solid var(--border);
       font-size: 0.78rem;
-      padding: 5px 9px;
+      padding: 6px 10px;
+      box-shadow: none;
+    }
+    .btn-secondary:hover {
+      color: var(--text);
+      border-color: var(--accent);
+      box-shadow: none;
     }
     .log-box {
       background: #020617;
@@ -166,6 +206,11 @@
         <div class="metric-label">Position (Lat, Lon)</div>
         <div class="metric-val" id="t-pos" style="font-size: 0.92rem;">0.00000, 0.00000</div>
       </div>
+      <div class="card">
+        <div class="metric-label">Rel. to Home (N / E)</div>
+        <div class="metric-val" id="t-rel-pos" style="font-size: 0.92rem;">N 0.0m, E 0.0m</div>
+        <div style="font-size: 0.78rem; color: var(--muted); margin-top: 3px;" id="t-rel-dist">Dist: 0.0 m</div>
+      </div>
     </div>
 
     <div class="statustext">
@@ -178,16 +223,25 @@
         <div class="row">
           <label for="takeoff-alt">Alt (m)</label>
           <input id="takeoff-alt" type="number" value="10" min="2" max="100" step="1" />
-          <button class="btn-takeoff" onclick="callTakeoff()">POST /takeoff</button>
+          <button id="btn-takeoff" class="btn-takeoff" onclick="callTakeoff()" disabled>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="M5 12l7-7 7 7"/><path d="M4 21h16"/></svg>
+            Takeoff
+          </button>
         </div>
         <div class="row" style="margin-top: 14px;">
-          <button class="btn-land" style="flex: 1;" onclick="callSimple('/land', 'land')">POST /land</button>
-          <button class="btn-rtl" style="flex: 1;" onclick="callSimple('/rtl', 'rtl')">POST /rtl</button>
+          <button id="btn-land" class="btn-land" style="flex: 1;" onclick="callSimple('/land', 'land')" disabled>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v14"/><path d="M5 10l7 7 7-7"/><path d="M4 21h16"/></svg>
+            Land
+          </button>
+          <button id="btn-rtl" class="btn-rtl" style="flex: 1;" onclick="callSimple('/rtl', 'rtl')" disabled>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/><path d="M9 21v-6h6v6"/></svg>
+            RTL
+          </button>
         </div>
       </div>
 
       <div class="card">
-        <h2>Guided Goto (POST /goto)</h2>
+        <h2>Guided Goto</h2>
         <div class="row">
           <label for="goto-lat">Lat</label>
           <input id="goto-lat" type="number" step="0.000001" value="25.034684" />
@@ -199,7 +253,10 @@
         <div class="row">
           <label for="goto-alt">Alt (m)</label>
           <input id="goto-alt" type="number" step="1" value="15" min="2" max="150" />
-          <button class="btn-goto" onclick="callGoto()">POST /goto</button>
+          <button id="btn-goto" class="btn-goto" onclick="callGoto()" disabled>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
+            Goto
+          </button>
         </div>
         <div class="row" style="margin-top: 8px; margin-bottom: 0;">
           <button class="btn-secondary" onclick="offsetFromHome(80, 0)">+80m N</button>
@@ -228,6 +285,26 @@
       box.textContent = entry + box.textContent;
     }
 
+    function updateButtonStates(connected, armed) {
+      const takeoffBtn = document.getElementById("btn-takeoff");
+      const landBtn = document.getElementById("btn-land");
+      const rtlBtn = document.getElementById("btn-rtl");
+      const gotoBtn = document.getElementById("btn-goto");
+
+      if (!connected) {
+        takeoffBtn.disabled = true;
+        landBtn.disabled = true;
+        rtlBtn.disabled = true;
+        gotoBtn.disabled = true;
+        return;
+      }
+
+      takeoffBtn.disabled = armed;
+      landBtn.disabled = !armed;
+      rtlBtn.disabled = !armed;
+      gotoBtn.disabled = !armed;
+    }
+
     async function pollStatus() {
       try {
         const res = await fetch("/status");
@@ -239,12 +316,26 @@
           : '<span class="badge err">DISCONNECTED</span>';
         document.getElementById("t-mode").textContent = data.mode;
         document.getElementById("t-armed").innerHTML = data.armed
-          ? '<span class="badge warn">ARMED</span>'
-          : '<span class="badge ok">DISARMED</span>';
+          ? '<span class="badge ok">ARMED</span>'
+          : '<span class="badge err">DISARMED</span>';
         document.getElementById("t-alt").textContent = `${data.relative_alt.toFixed(1)} m`;
         document.getElementById("t-spd").textContent = `${data.groundspeed.toFixed(1)} m/s · ${Math.round(data.heading)}°`;
         document.getElementById("t-pos").textContent = `${data.lat.toFixed(6)}, ${data.lon.toFixed(6)}`;
+        if (data.home_lat != null && data.home_lon != null) {
+          const northM = (data.lat - data.home_lat) * 111111.0;
+          const eastM = (data.lon - data.home_lon) * 111111.0 * Math.cos((data.home_lat * Math.PI) / 180);
+          const distM = Math.hypot(northM, eastM);
+          const nSign = northM >= 0 ? "+" : "";
+          const eSign = eastM >= 0 ? "+" : "";
+          document.getElementById("t-rel-pos").textContent = `N ${nSign}${northM.toFixed(1)}m, E ${eSign}${eastM.toFixed(1)}m`;
+          document.getElementById("t-rel-dist").textContent = `Dist: ${distM.toFixed(1)} m`;
+        } else {
+          document.getElementById("t-rel-pos").textContent = "--";
+          document.getElementById("t-rel-dist").textContent = "Dist: --";
+        }
         document.getElementById("t-msg").textContent = data.last_statustext || "--";
+
+        updateButtonStates(data.connected, data.armed);
 
         if (!initializedCoords && data.home_lat && data.home_lon) {
           initializedCoords = true;
@@ -252,6 +343,7 @@
         }
       } catch (err) {
         document.getElementById("t-conn").innerHTML = '<span class="badge err">API OFFLINE</span>';
+        updateButtonStates(false, false);
       }
     }
 
