@@ -1,0 +1,6 @@
+.vscode/
+pyrefly.toml
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
