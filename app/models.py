@@ -49,6 +49,7 @@ class DroneStatus(BaseModel):
     home_lat: Optional[float] = None
     home_lon: Optional[float] = None
     battery_remaining: Optional[int] = None
+    battery_voltage: Optional[float] = None
     last_statustext: Optional[str] = None
 
 

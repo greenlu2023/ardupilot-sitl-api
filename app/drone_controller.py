@@ -56,6 +56,7 @@ class _TelemetryState:
     home_lat: Optional[float] = None
     home_lon: Optional[float] = None
     battery_remaining: Optional[int] = None
+    battery_voltage: Optional[float] = None
     last_statustext: Optional[str] = None
     last_heartbeat_ts: float = 0.0
     has_position: bool = False
@@ -225,7 +226,10 @@ class DroneController:
 
             elif msg_type == "SYS_STATUS":
                 with self._state_lock:
-                    self._state.battery_remaining = int(msg.battery_remaining)
+                    if msg.battery_remaining >= 0:
+                        self._state.battery_remaining = int(msg.battery_remaining)
+                    if msg.voltage_battery != 65535 and msg.voltage_battery > 0:
+                        self._state.battery_voltage = round(msg.voltage_battery / 1000.0, 2)
 
             elif msg_type == "STATUSTEXT":
                 text = msg.text.rstrip("\x00").strip()
@@ -257,6 +261,7 @@ class DroneController:
                 if self._state.home_lon is not None
                 else None,
                 battery_remaining=self._state.battery_remaining,
+                battery_voltage=self._state.battery_voltage,
                 last_statustext=self._state.last_statustext,
             )
 
